@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首爾6日行程 - 深度體驗</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Noto Sans CJK KR', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #fef5e7 0%, #fce4d6 100%);
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        
+        .header { 
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 50%, #f78e69 100%);
+            color: white; 
+            padding: 40px 30px;
+            border-radius: 20px; 
+            margin-bottom: 30px; 
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(255, 107, 107, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: "";
+            position: absolute;
+            top: -30px;
+            right: 30px;
+            width: 120px;
+            height: 120px;
+            background-image: url('https://media1.giphy.com/media/Y4vVWYp5eQyAqdqCfA/giphy.gif');
+            background-size: contain;
+            background-repeat: no-repeat;
+            opacity: 0.4;
+            animation: header-float 4s ease-in-out infinite;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
+        }
+        
+        @keyframes header-float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .header h1 { font-size: 42px; margin-bottom: 10px; font-weight: 700; letter-spacing: -1px; }
+        .header p { font-size: 16px; opacity: 0.95; }
+        
+        @keyframes float { 
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .day-nav { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); 
+            gap: 12px; 
+            margin-bottom: 30px;
+        }
+        
+        .day-btn {
+            padding: 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 16px;
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .day-btn:hover {
+            border-color: #ff6b6b;
+            background: #fff5f5;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.15);
+        }
+        
+        .day-btn.active {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            border-color: #ff6b6b;
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.3);
+        }
+        
+        .main-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+        
+        .map-panel {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            height: 600px;
+        }
+        
+        #map { height: 100%; width: 100%; }
+        
+        .schedule-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .day-title-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.2);
+        }
+        
+        .day-title-card h2 { font-size: 28px; margin-bottom: 8px; }
+        .day-title-card p { font-size: 14px; opacity: 0.9; }
+        
+        .location-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            border-left: 5px solid #ff6b6b;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .location-card:hover {
+            transform: translateX(8px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        }
+        
+        .location-card.dining { border-left-color: #ffa502; }
+        .location-card.shopping { border-left-color: #7c3aed; }
+        .location-card.transport { border-left-color: #2563eb; }
+        .location-card.attraction { border-left-color: #059669; }
+        
+        .location-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 12px;
+        }
+        
+        .location-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        
+        .location-type {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #ffe5e5;
+            color: #ff6b6b;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .location-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .location-description {
+            font-size: 14px;
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .location-features {
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .feature-item {
+            padding: 4px 0;
+            margin: 4px 0;
+        }
+        
+        .feature-item strong {
+            color: #2c3e50;
+            display: inline-block;
+            min-width: 60px;
+        }
+        
+        .details-section {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            margin-bottom: 24px;
+        }
+        
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid #ff6b6b;
+            display: inline-block;
+        }
+        
+        .location-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .detail-card {
+            background: linear-gradient(135deg, #fff5f5 0%, #ffe5e5 100%);
+            border-radius: 16px;
+            padding: 20px;
+            border: 2px solid #ffe0e0;
+            transition: all 0.3s;
+        }
+        
+        .detail-card:hover {
+            transform: translateY(-4px);
+            border-color: #ff6b6b;
+            box-shadow: 0 8px 24px rgba(255, 107, 107, 0.15);
+        }
+        
+        .detail-card h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+        
+        .detail-card .icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+        
+        .detail-info {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-top: 8px;
+            margin-bottom: 4px;
+        }
+        
+        .quokka-decoration {
+            position: fixed;
+            width: 100px;
+            height: 100px;
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 10;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+        }
+        
+        .quokka-decoration.float1 {
+            animation: quokka-float-1 8s ease-in-out infinite;
+        }
+        
+        .quokka-decoration.float2 {
+            animation: quokka-float-2 9s ease-in-out infinite;
+        }
+        
+        .quokka-decoration.float3 {
+            animation: quokka-float-3 7s ease-in-out infinite;
+        }
+        
+        .quokka-decoration.float4 {
+            animation: quokka-float-4 10s ease-in-out infinite;
+        }
+        
+        @keyframes quokka-float-1 {
+            0%, 100% { top: 15%; right: 5%; transform: translateY(0px); }
+            50% { top: 15%; right: 5%; transform: translateY(-40px); }
+        }
+        
+        @keyframes quokka-float-2 {
+            0%, 100% { top: 40%; left: 2%; transform: translateY(0px) scaleX(-1); }
+            50% { top: 40%; left: 2%; transform: translateY(-50px) scaleX(-1); }
+        }
+        
+        @keyframes quokka-float-3 {
+            0%, 100% { top: 65%; right: 8%; transform: translateY(0px); }
+            50% { top: 65%; right: 8%; transform: translateY(-35px); }
+        }
+        
+        @keyframes quokka-float-4 {
+            0%, 100% { bottom: 10%; left: 5%; transform: translateY(0px) scaleX(-1); }
+            50% { bottom: 10%; left: 5%; transform: translateY(-45px) scaleX(-1); }
+        }
+        
+        @media (max-width: 1024px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 32px; }
+        }
+        
+        .scroll-hint {
+            color: #ff6b6b;
+            font-size: 12px;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>首爾6日深度行程</h1>
+            <p>🗺️ 每個角落都有故事 | 每家餐廳都是在地美食 | 每次購物都是文化探索</p>
+        </div>
+
+        <div class="day-nav" id="dayNav"></div>
+
+        <div class="main-grid">
+            <div class="map-panel">
+                <div id="map"></div>
+            </div>
+            
+            <div class="schedule-panel">
+                <div class="day-title-card">
+                    <h2 id="dayTitle">Day 1</h2>
+                    <p id="dayTagline">弘大 - 首爾最輕鬆的開場白</p>
+                </div>
+                <div id="scheduleContainer" style="flex: 1; overflow-y: auto; padding-right: 8px;"></div>
+            </div>
+        </div>
+
+        <div id="detailsContainer"></div>
+    </div>
+
+    <!-- Giphy Dinotaeng Quokka 動畫 -->
+    <div id="quokka1" class="quokka-decoration float1"></div>
+    <div id="quokka2" class="quokka-decoration float2"></div>
+    <div id="quokka3" class="quokka-decoration float3"></div>
+    <div id="quokka4" class="quokka-decoration float4"></div>
+
+    <script>
+        const itineraryData = {
+            1: {
+                title: "Day 1 - 弘大 Hongdae",
+                tagline: "首爾最輕鬆的開場白",
+                description: "弘大是首爾年輕藝術文化的中心，街道壁畫、文創小店、咖啡廳遍佈。第一天不必趕行程，輕鬆逛街、品嚐在地美食、感受首爾的文青氣息。",
+                center: [37.5475, 126.9244],
+                locations: [
+                    {
+                        id: 1,
+                        name: "仁川機場 → 弘大入口站",
+                        type: "transport",
+                        emoji: "🔵",
+                        time: "13:00",
+                        duration: "60分鐘",
+                        subway: "AREX 直達列車",
+                        exit: "9",
+                        description: "仁川機場出發，搭乘機場快線AREX直達弘大入口站。沿途可欣賞首爾市景，約43分鐘車程。",
+                        history: "仁川國際機場連接首爾市區最便捷的方式，AREX於2007年開通。",
+                        features: {
+                            fare: "9,000韓元（快速列車）",
+                            frequency: "每15-20分鐘一班",
+                            luggage: "可放置大行李"
+                        },
+                        lat: 37.5475,
+                        lng: 126.9244
+                    },
+                    {
+                        id: 2,
+                        name: "弘大入口商圈 Hongdae Street",
+                        type: "shopping",
+                        emoji: "🟣",
+                        time: "15:00",
+                        duration: "2.5小時",
+                        exit: "8/9",
+                        description: "弘大街道充滿藝術氣息，有街頭壁畫、塗鴉牆、文創商店、咖啡廳。逛街路線：弘大入口站→月光廣場→停泊地（낙진）→手工藝品街。",
+                        history: "2000年代後，弘大逐漸成為年輕藝術家聚集地，2010年後成為首爾最受歡迎的文創區。",
+                        features: {
+                            "必逛店鋪": "Vnt Plus（二手衣）、Romantic Factory（文創商品）、Stylenanda（彩妝）",
+                            "拍照景點": "月光廣場涂鴉牆、玻璃迷宮、文青咖啡廳",
+                            "推薦咖啡": "Angel-in-us Coffee、Caffebene"
+                        },
+                        lat: 37.5490,
+                        lng: 126.9250
+                    },
+                    {
+                        id: 3,
+                        name: "小豬存錢筒 돼지불백",
+                        type: "dining",
+                        emoji: "🟢",
+                        time: "18:00",
+                        duration: "1小時",
+                        exit: "9",
+                        description: "弘大必吃名店，烤五花肉招牌菜色，湯汁濃郁鮮香。人氣爆棚，建議18:00準時入場以避免排隊。搭配生菜、大醬、辣椒醬享用。",
+                        history: "2010年代開業，因為獨特的醬汁和嫩肉品質而成為弘大代表烤肉店。",
+                        features: {
+                            "招牌菜": "豬五花肉（돼지불백）、豬頸肉（목살）、湯飯（국밥）",
+                            "人均價格": "15,000-20,000韓元",
+                            "特色": "獨家醬汁、肉質新鮮、現場烤製",
+                            "最佳時間": "晚餐18:00-19:00（第一輪最不用排）",
+                            "推薦菜": "豬五花 + 生菜 + 大醬 + 米飯"
+                        },
+                        lat: 37.5480,
+                        lng: 126.9260
+                    }
+                ]
+            },
+            2: {
+                title: "Day 2 - 蠶室 Jamsil",
+                tagline: "樂園與高空的雙重冒險",
+                description: "蠶室是首爾最大的娛樂集中地。Seoul Sky超高空觀景，樂天世界主題樂園與購物中心集一身。一天內體驗首爾的速度與激情。",
+                center: [37.5148, 127.0981],
+                locations: [
+                    {
+                        id: 4,
+                        name: "Seoul Sky 서울스카이",
+                        type: "attraction",
+                        emoji: "🔴",
+                        time: "09:30",
+                        duration: "1小時",
+                        exit: "4",
+                        description: "東亞最高建築（樂天世界塔）的觀景台，高度117樓。白天可看首爾全景，日落時分夕陽西下，晚上燈火闌珊。透明玻璃地板體驗刺激感。",
+                        history: "2016年樂天世界塔完工，Seoul Sky於2017年開放，立即成為首爾地標景點。",
+                        features: {
+                            "高度": "117-123樓，海拔555m",
+                            "票價": "33,000韓元（成人）",
+                            "推薦時段": "下午3-4點（光線最佳），日落時刻（17:00-18:30）",
+                            "特色": "360度全景、透明玻璃地板、AR體驗",
+                            "逗留時間": "1-1.5小時最佳",
+                            "小貼士": "天氣晴朗時能看40km遠"
+                        },
+                        lat: 37.5124,
+                        lng: 127.0998
+                    },
+                    {
+                        id: 5,
+                        name: "樂天世界 롯데월드",
+                        type: "attraction",
+                        emoji: "🔴",
+                        time: "11:00",
+                        duration: "4-5小時",
+                        exit: "3",
+                        description: "首爾最大室內主題樂園，分上下兩層。上層魔幻城堡區（冰雪奇緣主題），下層民俗村展示韓國傳統。遊樂設施20+，適合全齡。",
+                        history: "1989年開幕，1998年重新擴建，是東亞最大室內樂園之一。",
+                        features: {
+                            "必玩設施": "旋轉木馬（復古美式）、過山車、自由落體機、冰雪奇緣城堡漫步",
+                            "票價": "73,000韓元（一日票），15:00後入園48,000",
+                            "推薦": "上午11點入園，下午3點前不用排太久",
+                            "必去": "民俗村（韓國傳統文化）、樂天世界冒險樂園",
+                            "用餐": "園內有美食廣場，但外面便宜"
+                        },
+                        lat: 37.5145,
+                        lng: 127.0985
+                    },
+                    {
+                        id: 6,
+                        name: "Lotte World Mall 롯데월드몰",
+                        type: "shopping",
+                        emoji: "🟣",
+                        time: "18:30",
+                        duration: "2小時",
+                        exit: "2",
+                        description: "樂天世界附設購物中心，集國際品牌、韓系彩妝、服飾於一身。LG、Nike、Prada等高端品牌，樓下是美妝樓層。",
+                        history: "2005年開業，現為蠶室購物中樞，擁有500+品牌店鋪。",
+                        features: {
+                            "特色樓層": "B1-B2美妝品牌集中地、1-3樓服飾、4樓電子產品",
+                            "必逛": "Laneige、Sulwhasoo、Amorepacific、Etude House",
+                            "退稅": "支持Global Blue，購滿50萬韓元可退稅",
+                            "推薦": "晚間逛街，夜間營業至23:00",
+                            "餐飲": "美食廣場、咖啡廳遍佈"
+                        },
+                        lat: 37.5160,
+                        lng: 127.0995
+                    }
+                ]
+            },
+            3: {
+                title: "Day 3 - 梨大&明洞 Ehwa & Myeongdong",
+                tagline: "文青聖地到購物天堂",
+                description: "梨花女子大學的校園建築美學與明洞的購物狂歡，將首爾最文藝和最商業的兩面展現無遺。",
+                center: [37.5615, 126.9846],
+                locations: [
+                    {
+                        id: 7,
+                        name: "EGG DROP 에그드롭",
+                        type: "dining",
+                        emoji: "🟢",
+                        time: "09:00",
+                        duration: "40分鐘",
+                        exit: "2",
+                        description: "梨大必吃早餐，蓬鬆歐姆蛋飯是招牌。新鮮雞蛋現做，起司濃郁，搭配番茄醬。一開門就排隊，9點前進場最保險。",
+                        history: "2010年代開業，因歐姆蛋飯品質和服務態度成為梨大早餐代表。",
+                        features: {
+                            "招牌菜": "起司歐姆蛋飯（치즈오므라이스）、漢堡、果汁",
+                            "人均價格": "10,000-14,000韓元",
+                            "最佳用餐時間": "08:30-09:30（早過9:30幾乎不用排）",
+                            "特色": "現做歐姆蛋、起司牽絲、精緻擺盤",
+                            "推薦": "趁早來，10點後通常已客滿"
+                        },
+                        lat: 37.5645,
+                        lng: 126.9847
+                    },
+                    {
+                        id: 8,
+                        name: "梨花女子大學 이화여자대학교",
+                        type: "attraction",
+                        emoji: "🟡",
+                        time: "10:00",
+                        duration: "1.5小時",
+                        exit: "2",
+                        description: "韓國頂級私立女子大學，校園建築融合現代與傳統，階梯式校園適合拍照。著名建築師李聲孝設計，是首爾最美校園之一。",
+                        history: "1886年創立，是亞洲最古老的女性高等教育機構。",
+                        features: {
+                            "必拍景點": "E-World大階梯、紅磚舊建築、Spring Hall、梨大十字路口",
+                            "逛街": "校門口에바거리商圈，文創小店、咖啡廳聚集",
+                            "入校": "免費進入，開放時間06:00-18:00",
+                            "推薦": "上午10-11點光線最佳",
+                            "停留": "1.5-2小時足夠"
+                        },
+                        lat: 37.5652,
+                        lng: 126.9839
+                    },
+                    {
+                        id: 9,
+                        name: "南大門市場 남대문시장",
+                        type: "dining",
+                        emoji: "🟢",
+                        time: "13:00",
+                        duration: "2小時",
+                        exit: "5",
+                        description: "首爾最古老的傳統市場（1414年），美食和購物並行。米腸湯、魚餅湯、年糕是必吃，還能買到便宜衣服、家電用品。",
+                        history: "600年歷史，曾是首爾最重要的商業中樞，現為傳統與現代的交匯點。",
+                        features: {
+                            "必吃美食": "米腸湯（순대국）、魚餅湯（어묵국）、年糕（떡）、紫菜包飯（김밥）",
+                            "人均消費": "8,000-15,000韓元",
+                            "最佳時間": "12:30-13:30（午餐時段）",
+                            "特色": "道地首爾味、人情味、50年老店聚集",
+                            "購物": "服飾、家電、小飾品，價格比明洞便宜30%",
+                            "推薦": "米腸湯配萬頭麵包"
+                        },
+                        lat: 37.5674,
+                        lng: 126.9923
+                    },
+                    {
+                        id: 10,
+                        name: "明洞商圈 명동",
+                        type: "shopping",
+                        emoji: "🟣",
+                        time: "17:00",
+                        duration: "3小時",
+                        exit: "6/8",
+                        description: "首爾最熱門購物街，K-Beauty集中地。從平價到奢侈品牌應有盡有。街道充滿國際遊客，餐廳咖啡廳密集，傍晚人潮最洶湧。",
+                        history: "1970年代起發展為商業中心，2000年後成為亞洲最火熱購物街。",
+                        features: {
+                            "必逛": "Amorepacific（蘭芝、後）、Etude House、Innisfree、Face Shop、Missha",
+                            "時尚品牌": "Zara、Mango、Uniqlo、H&M",
+                            "美食": "永豐文烤肉（영풍문）、Line Friends Cafe、Chocolate Pies",
+                            "推薦時段": "下午16:00-19:00（白天光線好、不擁擠）",
+                            "購物貼士": "大部分商店營業至23:00，可逛整晚"
+                        },
+                        lat: 37.5610,
+                        lng: 126.9856
+                    },
+                    {
+                        id: 11,
+                        name: "亂打秀 난타",
+                        type: "attraction",
+                        emoji: "🔴",
+                        time: "19:30",
+                        duration: "1.5小時",
+                        exit: "-",
+                        description: "韓國代表性非語言表演藝術秀，以打擊樂器和日常用品製造節奏感。廚房主題故事背景，全程無對白，全世界遊客都能看懂。",
+                        history: "1997年首演，已成為首爾文化代表作品，世界演出2000場以上。",
+                        features: {
+                            "演出時間": "每晚19:30、21:00兩場",
+                            "票價": "50,000-70,000韓元",
+                            "座位": "1樓前景視野最好",
+                            "特色": "無對白、全齡適合、掌聲如雷",
+                            "推薦": "第一晚感受首爾文化必看",
+                            "購票": "網上預訂便宜，現場購票貴"
+                        },
+                        lat: 37.5598,
+                        lng: 126.9834
+                    }
+                ]
+            },
+            4: {
+                title: "Day 4 - 古宮&南山 Palaces & Namsan",
+                tagline: "500年王朝故事一日遊",
+                description: "穿上韓服漫步古宮，體驗朝鮮王朝的優雅。登南山首爾塔俯瞰全景，感受歷史與現代的對話。",
+                center: [37.5735, 126.9769],
+                locations: [
+                    {
+                        id: 12,
+                        name: "韓服體驗 한복체험",
+                        type: "attraction",
+                        emoji: "🟡",
+                        time: "09:00",
+                        duration: "2小時",
+                        exit: "4",
+                        description: "穿上傳統韓服（女性穿奶奶的禮服Jeogori+스커트Chima，男性穿短褂Jeogori+褲子Baji）。可在古宮內自由拍照，專業髮型師協助整理。",
+                        history: "韓服距今500年歷史，朝鮮時代女性日常服裝。現代簡化版便於穿著和活動。",
+                        features: {
+                            "體驗地點": "景福宮附近，多家店鋪選擇",
+                            "價格": "20,000-50,000韓元（含髮型化妝）",
+                            "穿著時間": "可穿2-4小時",
+                            "特色": "正版韓服、專業髮型、免費修改尺寸",
+                            "推薦": "選擇高級店，質感差異大",
+                            "時長": "從著裝到修型需1小時"
+                        },
+                        lat: 37.5762,
+                        lng: 126.9758
+                    },
+                    {
+                        id: 13,
+                        name: "景福宮 경복궁",
+                        type: "attraction",
+                        emoji: "🟡",
+                        time: "11:00",
+                        duration: "1.5小時",
+                        exit: "5",
+                        description: "朝鮮時代首都漢城的主要宮殿（1395年建立），是朝鮮王朝的政治中樞。廣場寬闊，古建築保存完整，換衛隊儀式每日演出。",
+                        history: "1395年由太祖李成桂建立，經歷7次火災重建。1910年日本殖民時期遭毀，1990年代開始復原。",
+                        features: {
+                            "必看": "興禮門（Main Gate）、勤政殿（王朝議政處）、康寧殿（王后居所）、乾清宮（國王臥室）",
+                            "換衛儀式": "平日10:00、14:00；周末加開12:00（20分鐘表演）",
+                            "票價": "9,000韓元",
+                            "停留": "1.5-2小時足夠",
+                            "穿韓服": "購票時出示韓服可免費入場",
+                            "推薦": "10-11點進場，光線佳，遊客少"
+                        },
+                        lat: 37.5793,
+                        lng: 126.9770
+                    },
+                    {
+                        id: 14,
+                        name: "廣藏市場 광장시장",
+                        type: "dining",
+                        emoji: "🟢",
+                        time: "13:00",
+                        duration: "2小時",
+                        exit: "8",
+                        description: "首爾傳統市場（1905年）。美食攤販50+，麻藥年糕（마약떡）、綠豆煎餅（빈대떡）、魚餅湯是招牌。邊走邊吃，品嚐道地首爾味。",
+                        history: "1905年開市，是首爾民眾生活中樞。韓戰後發展為美食集聚地，現為觀光美食地標。",
+                        features: {
+                            "必吃": "麻藥年糕（上癮好吃）、綠豆煎餅（香脆）、魚餅湯、刀削麵",
+                            "人均": "12,000-20,000韓元",
+                            "推薦攤位": "\"麻藥年糕\" → Gujja（綠豆煎餅） → \"Gangjung\" （蜜汁炸年糕）",
+                            "最佳時間": "13:00-14:00（午餐人潮但氛圍最佳）",
+                            "特色": "國民級美食、平價、傳統氛圍",
+                            "小貼士": "帶現金，部分攤位不收卡"
+                        },
+                        lat: 37.5730,
+                        lng: 126.9965
+                    },
+                    {
+                        id: 15,
+                        name: "南山首爾塔 남산서울타워",
+                        type: "attraction",
+                        emoji: "🔴",
+                        time: "17:30",
+                        duration: "2小時",
+                        exit: "3",
+                        description: "首爾第一高塔（海拔480m），首爾第一道夜景景點。傍晚上塔，日落時分首爾全景美如畫。240度全景，情侶必去。",
+                        history: "1975年建成，首爾地標建築。2004年重新裝修，成為現代化觀景台。",
+                        features: {
+                            "票價": "13,000韓元（展望台），含餐廳套票更划算",
+                            "最佳時段": "日落時刻（17:00-18:30），夜景（20:00後）",
+                            "特色": "Love Locks情人鎖、旋轉餐廳、展望台",
+                            "停留時間": "1.5-2小時",
+                            "推薦": "下午16:30上塔，看夕陽後看夜景",
+                            "購票": "纜車+展望台套票划算"
+                        },
+                        lat: 37.5513,
+                        lng: 126.9880
+                    }
+                ]
+            },
+            5: {
+                title: "Day 5 - 聖水洞&東大門 Seongsu & Dongdaemun",
+                tagline: "潮流與設計的新首爾",
+                description: "聖水洞是新興文青地標，文藝咖啡廳與藝廊遍佈。東大門設計廣場是未來建築。年輕人的購物樂園。",
+                center: [37.5418, 127.0368],
+                locations: [
+                    {
+                        id: 16,
+                        name: "首爾林 서울숲",
+                        type: "attraction",
+                        emoji: "🟡",
+                        time: "09:30",
+                        duration: "1.5小時",
+                        exit: "3",
+                        description: "首爾最大生態公園（2002年建成），有森林、濕地、草坪。騎自行車、漫步、拍照，早晨人少空氣好。春天櫻花、秋天紅葉都美。",
+                        history: "2002年建成，是首爾改善生態環保的代表項目。每年吸引200萬遊客。",
+                        features: {
+                            "面積": "76.6萬平方米，相當於10個足球場",
+                            "特色": "鹿群（可近距離觀看）、濕地、自行車道",
+                            "推薦": "早晨漫步，空氣清新、遊客稀少",
+                            "季節": "春天櫻花（4月）、秋天楓葉（10月）",
+                            "租車": "自行車租賃2小時10,000韓元",
+                            "攝影": "露台展望台是拍照熱點"
+                        },
+                        lat: 37.5442,
+                        lng: 127.0355
+                    },
+                    {
+                        id: 17,
+                        name: "Cafe Onion 카페어니언",
+                        type: "dining",
+                        emoji: "🟢",
+                        time: "11:30",
+                        duration: "1小時",
+                        exit: "4",
+                        description: "聖水洞文青咖啡廳，舊倉庫改造的設計空間。北歐風格室內、露天座位、手工甜點。拍照聖地，每杯咖啡都是藝術品。",
+                        history: "2010年代聖水洞文青化浪潮中應運而生的代表店鋪。",
+                        features: {
+                            "特色": "工業風設計、INS風景點、手工甜點",
+                            "人均": "8,000-15,000韓元",
+                            "推薦": "Onion Coffee、Affogato、手工蛋糕",
+                            "最佳時間": "11:00-13:00（上午光線最佳、人少）",
+                            "停留": "1-1.5小時夠充分享受",
+                            "拍照": "室內北歐風格、露台綠植都是熱點"
+                        },
+                        lat: 37.5435,
+                        lng: 127.0375
+                    },
+                    {
+                        id: 18,
+                        name: "聖水洞潮流街 성수동",
+                        type: "shopping",
+                        emoji: "🔴",
+                        time: "14:00",
+                        duration: "3小時",
+                        exit: "3",
+                        description: "首爾最新興的潮流購物地，獨立設計師品牌與藝廊遍佈。服飾、家居、手工藝品、美術館，年輕首爾的縮影。",
+                        history: "2010年代興起，現已成為設計師天地，超越梨大成為年輕人聖地。",
+                        features: {
+                            "必逛": "独立设计师店铺、Artisan Workshop、美術館、藝廊",
+                            "特色": "手工服飾、家居設計品、限量版鞋款",
+                            "咖啡": "周邊咖啡廳密集，創意咖啡多",
+                            "推薦": "慢逛，每家小店都有故事",
+                            "拍照": "舊建築、塗鴉牆、INS風景點多",
+                            "購物貼士": "多為小型工作室，刷卡不便，帶現金"
+                        },
+                        lat: 37.5398,
+                        lng: 127.0368
+                    },
+                    {
+                        id: 19,
+                        name: "東大門設計廣場 DDP",
+                        type: "attraction",
+                        emoji: "🟡",
+                        time: "18:00",
+                        duration: "1小時",
+                        exit: "1",
+                        description: "韓國建築大師扎哈·哈迪德設計（2014年），未來主義建築。白色波浪狀外觀如藝術品。內有展覽、展廳、美術館、購物區。",
+                        history: "2014年開幕，是首爾現代建築地標。扎哈·哈迪德也設計了北京鳳凰國際傳媒中心。",
+                        features: {
+                            "建築特色": "波浪形外觀、白色未來感、無柱內部空間",
+                            "內部": "展覽廳、設計品超市、咖啡廳、餐廳",
+                            "票價": "展覽視內容，10,000-15,000韓元左右",
+                            "推薦": "傍晚拍照（光線柔和），內部展覽看30分鐘",
+                            "購物": "韓國設計品和文創商品集中地",
+                            "特色": "建築本身就是藝術品"
+                        },
+                        lat: 37.5676,
+                        lng: 127.0109
+                    },
+                    {
+                        id: 20,
+                        name: "陳玉華一隻雞 종로 5가 닭한마리",
+                        type: "dining",
+                        emoji: "🟢",
+                        time: "19:30",
+                        duration: "1小時",
+                        exit: "14",
+                        description: "首爾最火爆雞湯店，排隊人龍從來不少。整隻嫩雞燉湯，湯鮮雞嫩，配年糕、冬粉、青菜。必點加起司炸馬鈴薯。",
+                        history: "2000年代創業，因雞湯品質優秀成為首爾代表美食。種子選手必吃。",
+                        features: {
+                            "招牌菜": "一隻雞湯（닭한마리）、起司馬鈴薯、馬鈴薯起司焗飯",
+                            "人均": "18,000-25,000韓元",
+                            "最佳時間": "19:00-20:00（晚餐第一批最保險）",
+                            "特色": "整隻雞、湯底濃郁、起司馬鈴薯必點",
+                            "排隊": "通常等30-60分鐘，備好耐心",
+                            "推薦吃法": "先喝湯、吃雞肉，最後撕雞肉加飯"
+                        },
+                        lat: 37.5398,
+                        lng: 127.0368
+                    }
+                ]
+            },
+            6: {
+                title: "Day 6 - 德壽宮&回程 Deoksugung & Departure",
+                tagline: "最後的古宮&最後的購物狂歡",
+                description: "德壽宮是朝鮮時代最後的古宮，充滿故事。逛最後的超市，帶著首爾的回憶踏上歸途。",
+                center: [37.5660, 126.9755],
+                locations: [
+                    {
+                        id: 21,
+                        name: "德壽宮 덕수궁",
+                        type: "attraction",
+                        emoji: "🟡",
+                        time: "09:00",
+                        duration: "1小時",
+                        exit: "2",
+                        description: "朝鮮時代最後一座古宮，經歷7位國王統治。結合朝鮮和歐洲建築風格，是權力交替的見證者。",
+                        history: "1593年建造，見證了朝鮮末期的衰落與日本殖民時期。現為文化遺産。",
+                        features: {
+                            "必看": "石造殿（唯一西洋石造建築）、中和殿（國王議政）、敬德殿（國王起居）",
+                            "特色": "東西文化融合、景色優美、人少清靜",
+                            "票價": "6,000韓元",
+                            "換衛儀式": "周二-周日11:00、15:00",
+                            "停留": "1-1.5小時",
+                            "推薦": "早上9點進場，遊客最少，光線最好"
+                        },
+                        lat: 37.5660,
+                        lng: 126.9755
+                    },
+                    {
+                        id: 22,
+                        name: "樂天超市 롯데마트",
+                        type: "shopping",
+                        emoji: "🟣",
+                        time: "10:30",
+                        duration: "2小時",
+                        exit: "1",
+                        description: "首爾最大超市，海苔、紅參、護膚品、泡菜應有盡有。機場前最後購物點，可退稅。價格比市面便宜，推薦掃貨。",
+                        history: "樂天集團超市鏈，遍佈首爾各地，最大購物超市。",
+                        features: {
+                            "必買": "韓國海苔、紅參精、面膜、護膚品",
+                            "退稅": "支持Global Blue，現場退稅或機場領取",
+                            "价格": "比外面商店便宜10-20%",
+                            "營業": "09:30-23:00（超市）、百貨至20:00",
+                            "推薦": "买海苔、紅參、面膜、泡菜等伴手禮",
+                            "停留": "1.5-2小時最夠"
+                        },
+                        lat: 37.5642,
+                        lng: 126.9748
+                    },
+                    {
+                        id: 23,
+                        name: "仁川機場 → 台灣",
+                        type: "transport",
+                        emoji: "🔵",
+                        time: "13:00",
+                        duration: "回程",
+                        exit: "-",
+                        description: "搭乘AREX機場快線返回仁川國際機場。機場內最後購物、享用美食、領取退稅。帶著首爾的回憶和滿滿的紀念品踏上歸途。",
+                        history: "仁川國際機場是東亞最現代化的機場，離首爾最近的國際樞紐。",
+                        features: {
+                            "AREX時間": "德壽宮到仁川機場約50分鐘",
+                            "班次": "每15-20分鐘一班",
+                            "票價": "9,000韓元",
+                            "行李": "免費放置",
+                            "機場": "3小時提前到達（國際線）",
+                            "購物": "機場內DFS、Korea House等免稅店"
+                        },
+                        lat: 37.5475,
+                        lng: 126.9244
+                    }
+                ]
+            }
+        };
+
+        let map;
+        let markers = [];
+        let currentDay = 1;
+
+        function initMap() {
+            map = L.map('map').setView([37.5665, 126.9780], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap',
+                maxZoom: 19
+            }).addTo(map);
+        }
+
+        function getTypeColor(type) {
+            const colors = {
+                transport: '#2563eb',
+                dining: '#ffa502',
+                shopping: '#7c3aed',
+                attraction: '#059669'
+            };
+            return colors[type] || '#666';
+        }
+
+        function updateMap(dayNum) {
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+
+            const data = itineraryData[dayNum];
+            map.setView(data.center, 15);
+
+            data.locations.forEach((loc, idx) => {
+                const marker = L.circleMarker([loc.lat, loc.lng], {
+                    radius: 10,
+                    fillColor: getTypeColor(loc.type),
+                    color: 'white',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                });
+
+                const popupHTML = `
+                    <div style="font-family: 'Noto Sans CJK KR'; width: 200px;">
+                        <h4 style="margin: 0 0 8px; color: #2c3e50;">${loc.name}</h4>
+                        <p style="margin: 4px 0; font-size: 12px;"><strong>⏰ ${loc.time}</strong></p>
+                        <p style="margin: 4px 0; font-size: 12px;">⌛ ${loc.duration}</p>
+                        <p style="margin: 4px 0; font-size: 12px;">📍 Exit ${loc.exit}</p>
+                    </div>
+                `;
+
+                marker.bindPopup(popupHTML);
+                marker.addTo(map);
+                markers.push(marker);
+            });
+        }
+
+        function updateSchedule(dayNum) {
+            const data = itineraryData[dayNum];
+            currentDay = dayNum;
+
+            document.getElementById('dayTitle').textContent = data.title;
+            document.getElementById('dayTagline').textContent = data.tagline;
+
+            const scheduleHTML = data.locations.map(loc => `
+                <div class="location-card ${loc.type}">
+                    <div class="location-header">
+                        <div>
+                            <div class="location-name">${loc.emoji} ${loc.name}</div>
+                            <div class="location-type">${loc.type.toUpperCase()}</div>
+                        </div>
+                    </div>
+                    <div class="location-meta">
+                        <div class="meta-item">⏰ ${loc.time}</div>
+                        <div class="meta-item">⌛ ${loc.duration}</div>
+                        <div class="meta-item">📍 Exit ${loc.exit}</div>
+                    </div>
+                    <div class="location-description">${loc.description}</div>
+                    <div class="location-features">
+                        <div class="feature-item"><strong>歷史：</strong> ${loc.history}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('scheduleContainer').innerHTML = scheduleHTML;
+        }
+
+        function renderDetails(dayNum) {
+            const data = itineraryData[dayNum];
+            
+            let detailsHTML = '<div class="details-section">';
+            detailsHTML += '<h2 class="section-title">📍 ' + data.title.split(' - ')[1] + ' 詳細景點</h2>';
+            detailsHTML += '<div class="location-grid">';
+
+            data.locations.forEach(loc => {
+                let featuresHTML = '';
+                if (loc.features) {
+                    for (let key in loc.features) {
+                        let value = loc.features[key];
+                        if (typeof value === 'object') {
+                            featuresHTML += `<div class="info-label">${key}：</div>`;
+                            for (let subKey in value) {
+                                featuresHTML += `<div style="margin-left: 12px; font-size: 12px;">• ${subKey}: ${value[subKey]}</div>`;
+                            }
+                        } else {
+                            featuresHTML += `<div style="margin: 6px 0; font-size: 12px;"><strong>${key}：</strong> ${value}</div>`;
+                        }
+                    }
+                }
+
+                detailsHTML += `
+                    <div class="detail-card">
+                        <div class="icon">${loc.emoji}</div>
+                        <h3>${loc.name}</h3>
+                        <div class="detail-info">
+                            <div class="info-label">⏱️ 用時</div>
+                            <div style="margin-bottom: 8px;">${loc.duration}</div>
+                            <div class="info-label">📍 地點</div>
+                            <div style="margin-bottom: 8px;">Exit ${loc.exit}</div>
+                            <div class="info-label">✨ 特色</div>
+                            ${featuresHTML}
+                        </div>
+                    </div>
+                `;
+            });
+
+            detailsHTML += '</div></div>';
+            document.getElementById('detailsContainer').innerHTML = detailsHTML;
+        }
+
+        function createDayNav() {
+            const nav = document.getElementById('dayNav');
+            const days = [
+                { num: 1, name: 'Day 1', region: '弘大' },
+                { num: 2, name: 'Day 2', region: '蠶室' },
+                { num: 3, name: 'Day 3', region: '梨大&明洞' },
+                { num: 4, name: 'Day 4', region: '古宮' },
+                { num: 5, name: 'Day 5', region: '聖水' },
+                { num: 6, name: 'Day 6', region: '德壽宮' }
+            ];
+
+            nav.innerHTML = days.map(day => 
+                `<button class="day-btn ${day.num === 1 ? 'active' : ''}" data-day="${day.num}">
+                    ${day.name}<br><small style="font-size: 12px; opacity: 0.7;">${day.region}</small>
+                </button>`
+            ).join('');
+
+            document.querySelectorAll('.day-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    const day = parseInt(this.dataset.day);
+                    updateMap(day);
+                    updateSchedule(day);
+                    renderDetails(day);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            });
+        }
+
+        function setRandomQuokkas() {
+            const quokkaGifs = [
+                'https://media1.giphy.com/media/Y4vVWYp5eQyAqdqCfA/giphy.gif',  // 睡覺
+                'https://media0.giphy.com/media/M3qqpY3biVN8cgeDS5/giphy.gif',  // 愛心
+                'https://media2.giphy.com/media/oTw92Fb0sF7of05lpN/giphy.gif',  // 眨眼
+                'https://media2.giphy.com/media/TrFYRvEKdPd2BzYJzY/giphy.gif',  // 微笑
+                'https://media1.giphy.com/media/RpoUQQTtBAvVHKVtJ2/giphy.gif',  // 搞笑表情
+                'https://media3.giphy.com/media/MIMFaV0HkIdKs4ozCD/giphy.gif',  // 愛心跳動
+                'https://media1.giphy.com/media/T08EnxBQVBayJuLgM4/giphy.gif',  // 跳舞
+                'https://media4.giphy.com/media/weeMrAhcPR4dmDgW7F/giphy.gif',  // 開心
+                'https://media1.giphy.com/media/ajQn8wMQs7V7O5nKTJ/giphy.gif',  // 竪起來
+                'https://media1.giphy.com/media/Ce6CDx341zocG69ART/giphy.gif'   // 大笑
+            ];
+            
+            const quokkaElements = [
+                document.getElementById('quokka1'),
+                document.getElementById('quokka2'),
+                document.getElementById('quokka3'),
+                document.getElementById('quokka4')
+            ];
+            
+            quokkaElements.forEach((element, index) => {
+                const randomGif = quokkaGifs[Math.floor(Math.random() * quokkaGifs.length)];
+                element.style.backgroundImage = `url('${randomGif}')`;
+            });
+        }
+
+        window.addEventListener('load', function() {
+            initMap();
+            createDayNav();
+            updateMap(1);
+            updateSchedule(1);
+            renderDetails(1);
+            setRandomQuokkas();
+        });
+    </script>
+</body>
+</html>
